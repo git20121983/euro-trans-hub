@@ -1,0 +1,1 @@
+Payment bot logic stays in its function directory with an injectable store so payment rules can be tested without production writes.

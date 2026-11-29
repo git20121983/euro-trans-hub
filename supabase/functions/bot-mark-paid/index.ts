@@ -30,14 +30,15 @@ const createOrderStore = (sb: ReturnType<typeof createClient>): OrderStore => ({
     };
     if (order.total_amount === null) update.total_amount = amount;
 
-    const { data, error } = await sb
+    const { error } = await sb
       .from('orders')
       .update(update)
-      .eq('id', order.id)
-      .select(ORDER_FIELDS)
-      .single();
+      .eq('id', order.id);
 
     if (error) throw new Error(error.message);
+    const { data, error: readError } = await sb.from('orders')
+      .select(ORDER_FIELDS).eq('id', order.id).single();
+    if (readError) throw new Error(readError.message);
     return data as OrderRecord;
   },
 
@@ -81,10 +82,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const sb = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    );
+    const url = Deno.env.get('SUPABASE_URL');
+    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!url || !key) return json({ error: 'Сервіс оплати не налаштовано' }, 500);
+    const sb = createClient(url, key);
     const result = await markOrderPaid(createOrderStore(sb), parsed.data);
     return json(result.body, result.status);
   } catch (error) {

@@ -67,7 +67,7 @@ export async function markOrderPaid(
   }
 
   const paymentDate = input.payment_date ?? new Date().toISOString().slice(0, 10);
-  const updated = await store.setPaid(order.id, amount, paymentDate);
+  const updated = await store.setPaid(order, amount, paymentDate);
 
   if (updated.payment_status !== 'paid') {
     return {

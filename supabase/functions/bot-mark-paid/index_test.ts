@@ -80,3 +80,32 @@ Deno.test('returns 404 when the order does not exist', async () => {
   assert.equal(result.status, 404);
   assert.equal(store.updates, 0);
 });
+
+Deno.test('fills missing total amount from original freight', async () => {
+  const store = new MemoryStore({ ...order, total_amount: null });
+  const result = await markOrderPaid(store, { order_number: order.order_number });
+  assert.equal(result.body.paid_amount, 44000);
+  assert.equal(store.record?.total_amount, 44000);
+});
+
+Deno.test('uses freight if both other amounts are missing', async () => {
+  const store = new MemoryStore({ ...order, total_amount: null, freight_price_original: null });
+  const result = await markOrderPaid(store, { order_number: order.order_number });
+  assert.equal(result.body.paid_amount, 43000);
+  assert.equal(store.record?.total_amount, 43000);
+});
+
+Deno.test('defaults the payment date to today in UTC', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const store = new MemoryStore({ ...order });
+  const result = await markOrderPaid(store, { order_number: order.order_number });
+  assert.equal(result.body.payment_date, today);
+});
+
+Deno.test('does not report success when the database does not mark paid', async () => {
+  const store = new MemoryStore({ ...order });
+  store.setPaid = async () => ({ ...order, payment_status: 'unpaid' });
+  const result = await markOrderPaid(store, { order_number: order.order_number });
+  assert.equal(result.status, 500);
+  assert.equal(store.events, 0);
+});
