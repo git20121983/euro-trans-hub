@@ -10,6 +10,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -23,6 +25,7 @@ import {
   Copy,
   FileWarning,
   Wallet,
+  Save,
 } from "lucide-react";
 import DriverFinancePanel from "./DriverFinancePanel";
 import type { Tables } from "@/integrations/supabase/types";
@@ -59,9 +62,12 @@ export default function DriverVerificationModal({ driver, open, onOpenChange, on
   const { user } = useAuth();
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [telegramChatId, setTelegramChatId] = useState("");
+  const [savingTelegram, setSavingTelegram] = useState(false);
 
   useEffect(() => {
     if (!driver || !open) { setUrls({}); return; }
+    setTelegramChatId(driver.telegram_chat_id ?? "");
     const docPaths = DOCS
       .filter(d => d.bucket === "driver-docs")
       .map(d => driver[d.key] as string | null)
@@ -99,6 +105,26 @@ export default function DriverVerificationModal({ driver, open, onOpenChange, on
   }, [driver, urls]);
 
   if (!driver) return null;
+
+  const saveTelegramChatId = async () => {
+    const value = telegramChatId.trim();
+    if (value && !/^-?\d+$/.test(value)) {
+      toast.error("Telegram chat ID має містити лише цифри");
+      return;
+    }
+    setSavingTelegram(true);
+    const { error } = await supabase
+      .from("drivers")
+      .update({ telegram_chat_id: value || null })
+      .eq("id", driver.id);
+    setSavingTelegram(false);
+    if (error) {
+      toast.error(`Не вдалося зберегти Telegram chat ID: ${error.message}`);
+      return;
+    }
+    toast.success("Telegram chat ID збережено");
+    onActioned();
+  };
 
   const approve = async () => {
     setSaving(true);
@@ -191,6 +217,25 @@ export default function DriverVerificationModal({ driver, open, onOpenChange, on
               <InfoRow label="ADR" value={driver.adr_certified ? "Так" : "Ні"} />
               <InfoRow label="Контакт у разі НП" value={driver.emergency_contact} onCopy={copyText} />
               <InfoRow label="Адреса" value={driver.address} onCopy={copyText} />
+            </div>
+
+            <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+              <Label htmlFor="driver-telegram-chat-id">Telegram chat ID водія</Label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  id="driver-telegram-chat-id"
+                  inputMode="numeric"
+                  value={telegramChatId}
+                  onChange={(event) => setTelegramChatId(event.target.value)}
+                  placeholder="Наприклад, 123456789"
+                  className="flex-1"
+                />
+                <Button type="button" variant="outline" onClick={saveTelegramChatId} disabled={savingTelegram}>
+                  {savingTelegram ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
+                  Зберегти ID
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Бот використовує цей ID для доступу водія до його активних рейсів.</p>
             </div>
 
             {showActions && (

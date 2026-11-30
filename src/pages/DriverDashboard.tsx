@@ -16,6 +16,7 @@ import ExpensesPanel from "@/components/expenses/ExpensesPanel";
 import CustomsSelectModal from "@/components/driver/CustomsSelectModal";
 import DemurrageControls from "@/components/driver/DemurrageControls";
 import CmrScanner from "@/components/driver/CmrScanner";
+import { changeOrderStatus, type OrderStatusAction } from "@/lib/orderStatus";
 
 
 type Order = Tables<"orders">;
@@ -185,7 +186,7 @@ export default function DriverDashboard() {
     const map: Record<string, string> = {
       in_transit: "in_transit",
       customs: "customs",
-      loading: "unloading",
+      loading: "planning",
     };
     return map[driverStatus] ?? null;
   };
@@ -213,10 +214,12 @@ export default function DriverDashboard() {
     if (activeOrder) {
       const newOrderStatus = driverToOrderStatus(newStatus);
       if (newOrderStatus && newOrderStatus !== activeOrder.status) {
-        const { error: orderError } = await supabase
-          .from("orders")
-          .update({ status: newOrderStatus })
-          .eq("id", activeOrder.id);
+        const { error: orderError } = await changeOrderStatus(
+          activeOrder.id,
+          newOrderStatus,
+          "driver_app",
+          newStatus === "loading" ? "loading" : undefined,
+        );
 
         if (!orderError) {
           setOrders((prev) =>
@@ -278,11 +281,9 @@ export default function DriverDashboard() {
     }
   };
 
-  const updateOrderStatus = async (orderId: string, newStatus: string) => {
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: newStatus })
-      .eq("id", orderId);
+  const updateOrderStatus = async (orderId: string, newStatus: string, action?: OrderStatusAction) => {
+    const effectiveAction = action ?? (newStatus === "awaiting_payment" ? "delivered" : undefined);
+    const { error } = await changeOrderStatus(orderId, newStatus, "driver_app", effectiveAction);
 
     if (error) {
       toast.error(`Помилка оновлення статусу рейсу: ${error.message}`);

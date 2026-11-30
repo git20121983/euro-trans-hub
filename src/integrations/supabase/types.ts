@@ -42,6 +42,7 @@ export type Database = {
           tacho_card_url: string | null
           tacho_expiry: string | null
           tax_id: string | null
+          telegram_chat_id: string | null
           updated_at: string
           user_id: string | null
           verified_at: string | null
@@ -75,6 +76,7 @@ export type Database = {
           tacho_card_url?: string | null
           tacho_expiry?: string | null
           tax_id?: string | null
+          telegram_chat_id?: string | null
           updated_at?: string
           user_id?: string | null
           verified_at?: string | null
@@ -108,6 +110,7 @@ export type Database = {
           tacho_card_url?: string | null
           tacho_expiry?: string | null
           tax_id?: string | null
+          telegram_chat_id?: string | null
           updated_at?: string
           user_id?: string | null
           verified_at?: string | null
@@ -363,6 +366,7 @@ export type Database = {
           demurrage_currency: string
           demurrage_hours: number
           demurrage_rate: number
+          demurrage_started_at: string | null
           depreciation_cost: number | null
           destination: string
           distance: number
@@ -428,6 +432,7 @@ export type Database = {
           demurrage_currency?: string
           demurrage_hours?: number
           demurrage_rate?: number
+          demurrage_started_at?: string | null
           depreciation_cost?: number | null
           destination?: string
           distance?: number
@@ -493,6 +498,7 @@ export type Database = {
           demurrage_currency?: string
           demurrage_hours?: number
           demurrage_rate?: number
+          demurrage_started_at?: string | null
           depreciation_cost?: number | null
           destination?: string
           distance?: number
@@ -834,6 +840,17 @@ export type Database = {
       }
     }
     Functions: {
+      change_order_status: {
+        Args: {
+          p_action?: string
+          p_actor_name?: string
+          p_new_status: string
+          p_order_id: string
+          p_source: string
+          p_telegram_chat_id?: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

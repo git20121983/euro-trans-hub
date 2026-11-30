@@ -9,6 +9,7 @@ import OrderCard from "@/components/admin/OrderCard";
 import CreateOrderModal from "@/components/admin/CreateOrderModal";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
+import { changeOrderStatus } from "@/lib/orderStatus";
 
 type Order = Tables<"orders">;
 
@@ -130,10 +131,15 @@ export default function AdminOrders() {
       prev.map((o) => (o.id === draggableId ? { ...o, status: newStatus } : o))
     );
 
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: newStatus })
-      .eq("id", draggableId);
+    const isCompletionTransition = newStatus === "completed" || order.status === "completed";
+    const { error } = isCompletionTransition
+      ? await supabase.from("orders").update({ status: newStatus }).eq("id", draggableId)
+      : await changeOrderStatus(
+        draggableId,
+        newStatus,
+        "admin_panel",
+        newStatus === "awaiting_payment" ? "delivered" : undefined,
+      );
 
     if (error) {
       setOrders((prev) =>

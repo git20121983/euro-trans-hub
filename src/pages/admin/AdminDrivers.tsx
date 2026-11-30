@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Phone, Truck, Plus, ShieldCheck, Clock, AlertCircle, FolderOpen, Wallet } from "lucide-react";
+import { Users, Phone, Truck, Plus, ShieldCheck, Clock, AlertCircle, FolderOpen, Wallet, SquarePen } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -154,6 +154,9 @@ export default function AdminDrivers() {
                   </div>
                 )}
                 <div className="flex gap-2 mt-2 flex-wrap">
+                  <Button size="sm" variant="outline" onClick={() => { setDocsTab("overview"); setVerifying(driver); }} className="flex-1">
+                    <SquarePen className="w-4 h-4 mr-1.5" /> Профіль
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => { setDocsTab("documents"); setVerifying(driver); }} className="flex-1">
                     <FolderOpen className="w-4 h-4 mr-1.5" /> Документи
                   </Button>
@@ -218,6 +221,9 @@ export default function AdminDrivers() {
                     </td>
                     <td className="p-4 text-right">
                       <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="outline" onClick={() => { setDocsTab("overview"); setVerifying(driver); }}>
+                          <SquarePen className="w-3.5 h-3.5 mr-1.5" /> Профіль
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => { setDocsTab("documents"); setVerifying(driver); }}>
                           <FolderOpen className="w-3.5 h-3.5 mr-1.5" /> Документи
                         </Button>
