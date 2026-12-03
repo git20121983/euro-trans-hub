@@ -713,6 +713,8 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
                     const o = order as unknown as Record<string, string | null>;
                     const arrivedAt = o[`${leg}_arrived_at`];
                     const isLoading = leg === "loading";
+                    const isCurrentLeg = (isLoading && order.status === "planning") || (!isLoading && order.status === "unloading");
+                    const explicitStart = isCurrentLeg ? order.demurrage_started_at : null;
                     const hoursVal = isLoading ? loadingFreeHoursInput : unloadingFreeHoursInput;
                     const rateVal = isLoading ? loadingRateInput : unloadingRateInput;
                     const setHours = isLoading ? setLoadingFreeHoursInput : setUnloadingFreeHoursInput;
@@ -742,10 +744,10 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
                             />
                           </div>
                         </div>
-                        {arrivedAt && (
+                        {(arrivedAt || explicitStart) && (
                           <DemurrageTimer
                             label={LEG_LABEL[leg]}
-                            arrivedAt={arrivedAt}
+                            arrivedAt={arrivedAt ?? explicitStart}
                             finishedAt={o[`${leg}_finished_at`]}
                             freeHours={parseFloat(hoursVal || "0")}
                             rate={parseFloat(rateVal || "0")}
@@ -755,6 +757,16 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
                       </div>
                     );
                   })}
+
+                  {order.status === "customs" && order.demurrage_started_at && (
+                    <DemurrageTimer
+                      label="Митниця"
+                      arrivedAt={order.demurrage_started_at}
+                      freeHours={demurrageSettings.freeHours}
+                      rate={demurrageSettings.rate}
+                      currency={demurrageSettings.currency}
+                    />
+                  )}
 
                   <Button size="sm" variant="outline" className="w-full gap-1" onClick={saveDemurrageSettings} disabled={savingDemurrage}>
                     {savingDemurrage ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}

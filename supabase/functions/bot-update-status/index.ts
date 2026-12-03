@@ -2,6 +2,8 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   BotBody,
+  checkOverdue,
+  enableDemurrage,
   listOrders,
   parseAdminChatIds,
   resolveActor,
@@ -17,7 +19,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { ...corsHeaders, 'Content-Type': 'application/json' },
 });
 
-const ORDER_FIELDS = 'id, order_number, client_name, route, origin, destination, status, driver_id, created_at, updated_at';
+const ORDER_FIELDS = 'id, order_number, client_name, route, origin, destination, status, driver_id, created_at, updated_at, loading_arrived_at, loading_finished_at, unloading_arrived_at, unloading_finished_at, free_hours, demurrage_rate, demurrage_currency, demurrage_started_at';
 
 function createStore(sb: ReturnType<typeof createClient>): BotStore {
   return {
@@ -51,6 +53,26 @@ function createStore(sb: ReturnType<typeof createClient>): BotStore {
       return data ?? [];
     },
 
+    async listReminderEvents(orderIds) {
+      if (!orderIds.length) return [];
+      const { data, error } = await sb.from('order_events')
+        .select('order_id, created_at, metadata')
+        .in('order_id', orderIds)
+        .eq('event_type', 'overdue_reminder')
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+
+    async listDriversByIds(driverIds) {
+      if (!driverIds.length) return [];
+      const { data, error } = await sb.from('drivers')
+        .select('id, full_name, telegram_chat_id')
+        .in('id', [...new Set(driverIds)]);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as DriverRecord[];
+    },
+
     async findOrder(orderNumber) {
       const { data, error } = await sb.from('orders').select(ORDER_FIELDS)
         .eq('order_number', orderNumber).maybeSingle();
@@ -69,6 +91,32 @@ function createStore(sb: ReturnType<typeof createClient>): BotStore {
       });
       if (error) throw new Error(error.message);
       return data as unknown as { already: boolean; order: OrderRecord };
+    },
+
+    async startDemurrage(order, startedAt) {
+      const { data, error } = await sb.from('orders')
+        .update({ demurrage_started_at: startedAt })
+        .eq('id', order.id)
+        .is('demurrage_started_at', null)
+        .select(ORDER_FIELDS)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data) return { already: false, order: data as OrderRecord };
+
+      const { data: current, error: readError } = await sb.from('orders')
+        .select(ORDER_FIELDS).eq('id', order.id).single();
+      if (readError) throw new Error(readError.message);
+      return { already: true, order: current as OrderRecord };
+    },
+
+    async addOrderEvent(order, eventType, description, metadata) {
+      const { error } = await sb.from('order_events').insert({
+        order_id: order.id,
+        event_type: eventType,
+        description,
+        metadata,
+      });
+      if (error) throw new Error(`Не вдалося записати історію рейса: ${error.message}`);
     },
   };
 }
@@ -100,8 +148,15 @@ Deno.serve(async (req) => {
     if (parsed.data.action === 'list_orders') {
       return json({ orders: await listOrders(store, actor) });
     }
-    const result = await setOrderStatus(store, actor, parsed.data);
-    return json(result.body, result.status);
+    if (parsed.data.action === 'set_status') {
+      const result = await setOrderStatus(store, actor, parsed.data);
+      return json(result.body, result.status);
+    }
+    if (parsed.data.action === 'enable_demurrage') {
+      const result = await enableDemurrage(store, actor, parsed.data);
+      return json(result.body, result.status);
+    }
+    return json({ orders: await checkOverdue(store, actor, adminIds) });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Внутрішня помилка' }, 500);
   }

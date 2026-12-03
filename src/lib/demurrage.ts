@@ -18,6 +18,7 @@ export interface DemurrageOrderFields {
   loading_demurrage_rate?: number | null;
   unloading_free_hours?: number | null;
   unloading_demurrage_rate?: number | null;
+  demurrage_started_at?: string | null;
 }
 
 export interface DemurrageCalc {

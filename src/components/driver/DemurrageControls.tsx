@@ -41,7 +41,7 @@ export default function DemurrageControls({ order, onUpdated }: Props) {
     const at = new Date().toISOString();
     const { freeHours } = getLegDemurrageSettings(order, leg);
     patchOrder(
-      { [`${leg}_arrived_at`]: at },
+      { [`${leg}_arrived_at`]: at, demurrage_started_at: order.demurrage_started_at ?? at },
       `Час прибуття зафіксовано — ${LEG_LABEL[leg].toLowerCase()}`,
       `Прибуття на ${LEG_LABEL[leg].toLowerCase()} — старт відліку простою (безкоштовно ${freeHours} год)`,
     );
@@ -61,6 +61,7 @@ export default function DemurrageControls({ order, onUpdated }: Props) {
         demurrage_hours: totalHours,
         demurrage_amount: totalAmount,
         demurrage_currency: currency,
+        demurrage_started_at: null,
       },
       calc.amount > 0
         ? `${LEG_LABEL[leg]} завершено. Простій: ${calc.billableHours} год = ${calc.amount} ${currency}`
