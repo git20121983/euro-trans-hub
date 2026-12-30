@@ -49,6 +49,7 @@ export type Database = {
           verified_by: string | null
           years_experience: number | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           adr_certificate_url?: string | null
@@ -141,6 +142,7 @@ export type Database = {
           receipt_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -205,6 +207,7 @@ export type Database = {
           updated_at: string
           vat_amount: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -262,6 +265,7 @@ export type Database = {
           updated_at: string
           vehicle_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           cost?: number
@@ -308,6 +312,7 @@ export type Database = {
           order_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -410,6 +415,7 @@ export type Database = {
           updated_at: string
           vat_amount: number
         }
+        ComputedFields: never
         Insert: {
           actual_fuel_cost?: number | null
           allowance_amount?: number
@@ -570,6 +576,7 @@ export type Database = {
           order_id: string
           paid_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -624,6 +631,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           created_at?: string
@@ -659,6 +667,7 @@ export type Database = {
           updated_at: string
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fuel_consumption?: number | null
@@ -696,6 +705,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -749,6 +759,7 @@ export type Database = {
           updated_at: string | null
           vat_amount: number | null
         }
+        ComputedFields: never
         Insert: {
           actual_fuel_cost?: number | null
           cargo_type?: string | null
