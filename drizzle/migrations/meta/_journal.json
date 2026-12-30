@@ -29,6 +29,13 @@
       "when": 1796018988492,
       "tag": "0003_add_demurrage_start_and_driver_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798628403887,
+      "tag": "0004_order_deletion_log_and_shared_delete",
+      "breakpoints": true
     }
   ]
 }

@@ -331,22 +331,7 @@ export type Database = {
           order_id?: string
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "order_events_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "order_events_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders_finance"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       orders: {
         Row: {
@@ -859,6 +844,15 @@ export type Database = {
           p_order_id: string
           p_source: string
           p_telegram_chat_id?: string
+        }
+        Returns: Json
+      }
+      delete_order: {
+        Args: {
+          p_actor_name?: string
+          p_order_id: string
+          p_sheet_sync?: Json
+          p_source: string
         }
         Returns: Json
       }
