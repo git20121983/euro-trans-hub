@@ -299,17 +299,24 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
   };
 
   const deleteOrder = async () => {
-    if (!order) return;
+    if (!order || !isAdmin) return;
     setDeleting(true);
-    const { error } = await supabase.from("orders").delete().eq("id", order.id);
-    if (error) {
-      toast.error("Помилка видалення рейсу");
-      setDeleting(false);
-    } else {
-      toast.success(`Рейс ${order.order_number} видалено`);
-      setDeleting(false);
+    try {
+      const { data, error } = await supabase.functions.invoke("crm-delete-order", {
+        body: { order_id: order.id },
+      });
+      if (error || !data?.deleted) throw new Error("Deletion failed");
+      if (data.sheet_synced === false) {
+        toast.warning("Видалено в CRM, але не видалено в таблиці");
+      } else {
+        toast.success(`Рейс ${order.order_number} видалено`);
+      }
       onOpenChange(false);
       onOrderUpdate?.();
+    } catch {
+      toast.error("Помилка видалення рейсу");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -520,7 +527,7 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
                 )}
 
                 {/* Danger zone */}
-                <div className="pt-3 mt-3 border-t border-border">
+                {isAdmin && <div className="pt-3 mt-3 border-t border-border">
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive" className="w-full gap-2" disabled={deleting}>
@@ -533,6 +540,7 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
                         <AlertDialogTitle>Видалити рейс?</AlertDialogTitle>
                         <AlertDialogDescription>
                           Ви впевнені, що хочете видалити рейс {order.order_number}? Цю дію неможливо скасувати.
+                          <span className="block mt-2">Рядок у Google-таблиці також буде видалено.</span>
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -546,7 +554,7 @@ export default function OrderDetailPanel({ order, open, onOpenChange, driverName
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                </div>
+                </div>}
               </TabsContent>
 
 

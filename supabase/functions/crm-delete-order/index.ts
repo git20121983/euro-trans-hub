@@ -13,12 +13,18 @@ async function sendToMake(orderNumber: string, deletedBy: string): Promise<Sheet
   const secret = Deno.env.get('BOT_WEBHOOK_SECRET');
   if (!url) return { ok: false, error: 'Адресу вебхука Make не налаштовано' };
   if (!secret) return { ok: false, error: 'Секрет бота не налаштовано' };
+  try {
+    if (new URL(url).protocol !== 'https:') return { ok: false, error: 'Вебхук Make має використовувати HTTPS' };
+  } catch {
+    return { ok: false, error: 'Некоректна адреса вебхука Make' };
+  }
 
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(buildSheetPayload(orderNumber, deletedBy, secret)),
     signal: AbortSignal.timeout(10_000),
+    redirect: 'error',
   });
   await res.body?.cancel();
   return res.ok ? { ok: true, status: res.status } : { ok: false, status: res.status, error: `Make відповів ${res.status}` };
@@ -69,13 +75,14 @@ Deno.serve(async (req) => {
       },
       notifySheet: (orderNumber) => sendToMake(orderNumber, deletedBy),
       async deleteOrder(id, sheetSync) {
-        const { error } = await sb.rpc('delete_order', {
+        const { data, error } = await sb.rpc('delete_order', {
           p_order_id: id,
           p_source: 'crm',
           p_actor_name: deletedBy,
           p_sheet_sync: sheetSync,
         });
         if (error) throw new Error(error.message);
+        if (!data?.deleted && !data?.already_deleted) throw new Error('Не вдалося видалити рейс');
       },
     }, parsed.data);
     return json(result.body, result.status);

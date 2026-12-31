@@ -1,2 +1,2 @@
 Payment bot logic stays in its function directory with an injectable store so payment rules can be tested without production writes.
-Order status changes from CRM, the driver app, and Telegram use `public.change_order_status`; keep shared timestamp and history behavior there, while admin-only closing remains separate.
+Order status changes from CRM, the driver app, and Telegram use `public.change_order_status`; keep shared timestamp and history behavior there, while admin-only closing remains separate.Deletion functions keep injectable orchestration locally; the shared database delete_order transaction locks orders, blocks paid Sheet deletions, and retains deletion audit rows so both entrypoints use the same atomic deletion path without changing RLS.

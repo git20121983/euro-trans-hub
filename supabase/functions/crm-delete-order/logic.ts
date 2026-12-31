@@ -40,8 +40,9 @@ export async function deleteFromCrm(
   if (order.order_number) {
     try {
       sheetSync = await deps.notifySheet(order.order_number);
-    } catch (error) {
-      sheetSync = { ok: false, error: error instanceof Error ? error.message : 'Помилка відправки' };
+    } catch {
+      // Fetch errors may contain the private webhook URL. Never store or return them.
+      sheetSync = { ok: false, error: 'Не вдалося зв’язатися з Make' };
     }
   }
 

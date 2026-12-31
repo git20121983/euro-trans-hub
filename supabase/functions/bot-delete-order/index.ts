@@ -29,7 +29,8 @@ const createStore = (sb: ReturnType<typeof createClient>): SheetDeleteStore => (
     const result = (data ?? {}) as Record<string, unknown>;
     if (result.already_deleted) return 'already_deleted';
     if (result.blocked) return 'blocked';
-    return 'deleted';
+    if (result.deleted) return 'deleted';
+    throw new Error('Не вдалося видалити рейс');
   },
 });
 

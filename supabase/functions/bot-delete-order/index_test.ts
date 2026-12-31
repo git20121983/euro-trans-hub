@@ -46,3 +46,26 @@ Deno.test('body requires source sheet', () => {
   assert.equal(SheetDeleteBody.safeParse({ order_number: 'X', source: 'crm' }).success, false);
   assert.equal(SheetDeleteBody.safeParse({ order_number: 'X', source: 'sheet' }).success, true);
 });
+
+Deno.test('payment arriving during deletion is blocked by atomic shared deletion', async () => {
+  const r = await deleteFromSheet({
+    findOrder: async () => base,
+    deleteOrder: async () => 'blocked',
+  }, input);
+  assert.equal(r.status, 409);
+  assert.equal(r.body.error, PAID_REASON);
+});
+
+Deno.test('concurrent deletion is already deleted', async () => {
+  const r = await deleteFromSheet({
+    findOrder: async () => base,
+    deleteOrder: async () => 'already_deleted',
+  }, input);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.already_deleted, true);
+});
+
+Deno.test('empty order number and missing source are invalid', () => {
+  assert.equal(SheetDeleteBody.safeParse({ order_number: ' ', source: 'sheet' }).success, false);
+  assert.equal(SheetDeleteBody.safeParse({ order_number: 'X' }).success, false);
+});

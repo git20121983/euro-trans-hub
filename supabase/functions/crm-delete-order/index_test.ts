@@ -41,6 +41,14 @@ Deno.test('webhook failure still deletes and records failure', async () => {
   assert.equal(r.body.deleted, true);
   assert.equal(r.body.sheet_synced, false);
   assert.equal(calls.deleted[0].ok, false);
+  assert.equal(calls.deleted[0].error, 'Не вдалося зв’язатися з Make');
+});
+
+Deno.test('non-success Make response still deletes', async () => {
+  const { d, calls } = deps({ notifySheet: async () => ({ ok: false, status: 503, error: 'Make відповів 503' }) });
+  const r = await deleteFromCrm(d, { order_id: ORDER_ID });
+  assert.equal(r.body.sheet_synced, false);
+  assert.equal(calls.deleted[0].status, 503);
 });
 
 Deno.test('order without number is deleted without webhook', async () => {
